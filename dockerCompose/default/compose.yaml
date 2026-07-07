@@ -1,0 +1,128 @@
+services:
+
+  gatewayserver:
+    image: gateway:0.0.1-SNAPSHOT
+    container_name: gateway-ms
+    ports:
+      - "8072:8072"
+    environment:
+      SPRING_APPLICATION_NAME: "gatewayserver"
+    extends:
+      file: common-config.yml
+      service: microservice-eurekaserver-config
+
+    depends_on:
+      accounts:
+        condition: service_healthy
+      booking:
+        condition: service_healthy
+      space:
+        condition: service_healthy
+
+
+
+  configserver:
+    image: springcloud:0.0.1-SNAPSHOT
+    container_name: configserver-ms
+    ports:
+      - "8071:8071"
+    extends:
+      file: common-config.yml
+      service: microservice-base-config
+
+    healthcheck:
+      test: "curl --fail --silent localhost:8071/actuator/health/readiness|grep UP || exit 1"
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+
+
+  eurekaserver:
+    image: eurekaserver:0.0.1-SNAPSHOT
+    container_name: eurekaserver-ms
+    ports:
+      - "8070:8070"
+    extends:
+      file: common-config.yml
+      service: microservice-configserver-config
+
+    environment:
+      SPRING_APPLICATION_NAME: "eurekaserver"
+
+    healthcheck:
+      test: "curl --fail --silent localhost:8070/actuator/health/readiness|grep UP || exit 1"
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+
+
+  accounts:
+    image: accountservice:0.0.1-SNAPSHOT
+    container_name: accounts-ms
+    ports:
+      - "8081:8081"
+    extends:
+      file: common-config.yml
+      service: microservice-eurekaserver-config
+
+    environment:
+      SPRING_CONFIG_IMPORT: "configserver:http://configserver:8071/"
+      SPRING_PROFILES_ACTIVE: default
+      SPRING_APPLICATION_NAME: accounts
+
+    healthcheck:
+      test: "curl --fail --silent localhost:8081/accountService/actuator/health/readiness|grep UP || exit 1"
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+
+
+  booking:
+    image: bookingservice:0.0.1-SNAPSHOT
+    container_name: booking-ms
+    ports:
+      - "8083:8083"
+    extends:
+      file: common-config.yml
+      service: microservice-eurekaserver-config
+
+    environment:
+      SPRING_CONFIG_IMPORT: "configserver:http://configserver:8071/"
+      SPRING_PROFILES_ACTIVE: default
+      SPRING_APPLICATION_NAME: booking
+
+    healthcheck:
+      test: "curl --fail --silent localhost:8083/bookingService/actuator/health/readiness|grep UP || exit 1"
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+
+  space:
+    image: spaceservice:0.0.1-SNAPSHOT
+    container_name: space-ms
+    ports:
+      - "8085:8085"
+    extends:
+      file: common-config.yml
+      service: microservice-eurekaserver-config
+
+    environment:
+      SPRING_CONFIG_IMPORT: "configserver:http://configserver:8071/"
+      SPRING_PROFILES_ACTIVE: default
+      SPRING_APPLICATION_NAME: space
+
+    healthcheck:
+      test: "curl --fail --silent localhost:8085/spaceService/actuator/health/readiness|grep UP || exit 1"
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+
+
+networks:
+  abc:
+    driver: "bridge"

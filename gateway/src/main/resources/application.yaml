@@ -1,0 +1,56 @@
+server:
+  port: 8072
+
+spring:
+  cloud:
+    gateway:
+      server:
+        webflux:
+          discovery:
+            locator:
+              enabled: true
+
+  config:
+    import: "optional:configserver:http://localhost:8071/"
+  application:
+    name: gateway
+  main:
+    banner-mode: 'off'
+management:
+  endpoints:
+    web:
+      exposure:
+        include: "*"
+    #this is used to see the info which we added on the bottom, by adding this we can see
+    # the info by accessing the url actuator/info
+  info:
+    env:
+      enabled: true
+
+  endpoint:
+    gateway:
+      access: unrestricted
+
+eureka:
+  instance:
+    prefer-ip-address: true
+
+  client:
+    fetch-registry: true
+    register-with-eureka: true
+
+    service-url:
+      defaultZone: http://localhost:8070/eureka/
+
+info:
+  app:
+    name: "gateway"
+    description: "gateway server description"
+    version: "1.0.0"
+
+endpoint:
+  shutdown:
+    enabled: true
+
+
+
